@@ -72,7 +72,7 @@ export function Sidebar() {
                   group flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200 relative overflow-hidden
                   ${
                     isActive
-                      ? "text-cream font-semibold"
+                      ? "text-black font-semibold"
                       : "text-cream/50 hover:text-cream hover:bg-white/5"
                   }
                 `}

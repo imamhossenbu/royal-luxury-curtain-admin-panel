@@ -2,10 +2,11 @@
 
 import { Toaster } from "react-hot-toast";
 import { AnimatePresence } from "framer-motion";
+import { AuthProvider } from "@/context/AuthProvider";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
-    <>
+    <AuthProvider>
       <Toaster
         position="top-right"
         toastOptions={{
@@ -19,21 +20,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
             fontSize: "14px",
             fontWeight: 500,
           },
-          success: {
-            iconTheme: {
-              primary: "#FF9644",
-              secondary: "#FFFDF1",
-            },
-          },
-          error: {
-            iconTheme: {
-              primary: "#ef4444",
-              secondary: "#FFFDF1",
-            },
-          },
+          success: { iconTheme: { primary: "#FF9644", secondary: "#FFFDF1" } },
+          error: { iconTheme: { primary: "#ef4444", secondary: "#FFFDF1" } },
         }}
       />
       <AnimatePresence mode="wait">{children}</AnimatePresence>
-    </>
+    </AuthProvider>
   );
 }

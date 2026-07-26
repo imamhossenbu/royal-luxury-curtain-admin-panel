@@ -1,8 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable react-hooks/purity */
 "use client";
 
-import { Sidebar } from "@/components/Sidebar";
+import { Navigation } from "@/components/Navigation";
 import { Topbar } from "@/components/Topbar";
 import { motion } from "framer-motion";
 import { fadeIn, smooth } from "@/lib/animations";
@@ -14,11 +13,9 @@ export default function AdminLayout({
 }) {
   return (
     <div className="flex h-screen bg-cream overflow-hidden">
-      <aside className="w-[260px] bg-black text-cream flex flex-col shrink-0">
-        <Sidebar />
-      </aside>
+      <Navigation />
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 h-screen">
         <Topbar />
         <motion.main
           key={Math.random()}
@@ -26,8 +23,11 @@ export default function AdminLayout({
           initial="initial"
           animate="animate"
           exit="exit"
-          transition={smooth as any}
-          className="flex-1 overflow-y-auto p-8"
+          transition={{
+            ...smooth,
+            ease: [0.2, 0.8, 0.2, 1] as [number, number, number, number],
+          }}
+          className="flex-1 overflow-y-auto p-4 md:p-8 pb-24 md:pb-8"
         >
           {children}
         </motion.main>

@@ -1,21 +1,16 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import {
-  Search,
-  ChevronDown,
-  LogOut,
-  User,
-  Settings,
-  Moon,
-} from "lucide-react";
+import { Search, ChevronDown, LogOut, User, Settings } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { fadeIn, scaleIn, smooth } from "@/lib/animations";
-import toast from "react-hot-toast";
+import { scaleIn, smooth } from "@/lib/animations";
+import { useAuth } from "@/context/AuthProvider";
+import Link from "next/link";
 
 export function Topbar() {
+  const { admin, logout } = useAuth();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -31,73 +26,63 @@ export function Topbar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleLogout = () => {
-    toast.success("Logged out successfully!");
-    setDropdownOpen(false);
-  };
-
   return (
     <motion.header
-      initial={{ y: -20, opacity: 0 }}
+      initial={{ y: -10, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.5 }}
-      className="h-16 bg-cream border-b border-peach/20 flex items-center justify-between px-8 sticky top-0 z-20"
+      transition={{ duration: 0.3 }}
+      className="h-14 md:h-16 bg-cream border-b border-peach/20 flex items-center justify-between px-4 md:px-8 sticky top-0 z-20"
     >
-      {/* Search Bar */}
-      <div className="relative w-[420px]">
+      <div className="relative w-full max-w-[380px] hidden md:block">
         <Search
-          className="absolute left-4 top-1/2 -translate-y-1/2 text-black/30"
+          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/25"
           size={16}
         />
         <input
           type="text"
           placeholder="Search anything..."
-          className="w-full pl-11 pr-4 py-2.5 bg-white border border-peach/30 rounded-xl text-sm focus:outline-none focus:border-orange focus:ring-[3px] focus:ring-orange/10 transition-all placeholder:text-black/25 shadow-sm"
+          className="w-full pl-10 pr-4 py-2 bg-white border border-peach/30 rounded-xl text-sm focus:outline-none focus:border-orange focus:ring-2 focus:ring-orange/10 placeholder:text-black/20"
         />
-        <kbd className="absolute right-3 top-1/2 -translate-y-1/2 hidden md:flex items-center gap-0.5 px-1.5 py-0.5 bg-cream border border-peach/30 rounded-md text-[10px] font-mono text-black/30">
-          <span>⌘</span>
-          <span>K</span>
-        </kbd>
       </div>
 
-      {/* Right Side */}
+      <div className="md:hidden">
+        <h1 className="text-lg font-bold text-black">Admin</h1>
+      </div>
+
       <div className="flex items-center gap-2">
-        {/* Theme Toggle */}
         <motion.button
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          className="p-2.5 rounded-xl hover:bg-peach/15 text-black/50 hover:text-black transition-colors"
+          whileTap={{ scale: 0.9 }}
+          onClick={() => setSearchOpen(!searchOpen)}
+          className="md:hidden p-2.5 rounded-xl text-black/50 hover:bg-peach/15"
         >
-          <Moon size={18} />
+          <Search size={20} />
         </motion.button>
 
-        {/* Divider */}
-        <div className="w-px h-6 bg-peach/30 mx-1" />
-
-        {/* Profile Dropdown */}
         <div className="relative" ref={dropdownRef}>
           <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+            whileTap={{ scale: 0.95 }}
             onClick={() => setDropdownOpen(!dropdownOpen)}
-            className="flex items-center gap-3 pl-2 pr-3 py-1.5 rounded-xl hover:bg-peach/10 transition-colors"
+            className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full hover:bg-peach/10 transition-colors"
           >
-            <div className="w-8 h-8 bg-orange rounded-lg flex items-center justify-center text-black font-bold text-xs">
-              AD
+            <div className="w-8 h-8 bg-orange rounded-full flex items-center justify-center text-black font-bold text-xs">
+              {admin?.name?.[0] || "A"}
             </div>
             <div className="hidden md:block text-left">
-              <p className="text-sm font-semibold text-black leading-tight">
-                Admin User
+              <p className="text-xs font-bold text-black leading-tight">
+                {admin?.name || "Admin"}
               </p>
-              <p className="text-[11px] text-black/40 leading-tight">
-                Super Admin
+              <p className="text-[10px] text-black/40 leading-tight">
+                {admin?.email || ""}
               </p>
             </div>
             <motion.div
               animate={{ rotate: dropdownOpen ? 180 : 0 }}
               transition={{ duration: 0.2 }}
             >
-              <ChevronDown size={14} className="text-black/40" />
+              <ChevronDown
+                size={14}
+                className="hidden md:block text-black/30"
+              />
             </motion.div>
           </motion.button>
 
@@ -108,29 +93,29 @@ export function Topbar() {
                 initial="initial"
                 animate="animate"
                 exit="exit"
-                transition={smooth as any}
-                className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl border border-peach/30 shadow-xl shadow-black/5 overflow-hidden z-50"
+                transition={{ duration: 0.2 }}
+                className="absolute right-0 top-full mt-2 w-52 bg-white rounded-2xl border border-peach/25 shadow-xl shadow-black/5 overflow-hidden z-50"
               >
                 <div className="p-4 border-b border-peach/15">
-                  <p className="text-sm font-semibold text-black">Admin User</p>
-                  <p className="text-xs text-black/40 mt-0.5">
-                    admin@company.com
-                  </p>
+                  <p className="text-sm font-bold text-black">{admin?.name}</p>
+                  <p className="text-xs text-black/35 mt-0.5">{admin?.email}</p>
                 </div>
                 <div className="p-2">
-                  <button className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-black/70 hover:bg-cream hover:text-black transition-colors">
-                    <User size={16} />
-                    Profile
-                  </button>
-                  <button className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-black/70 hover:bg-cream hover:text-black transition-colors">
+                  <Link href="/profile" onClick={() => setDropdownOpen(false)}>
+                    <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-black/60 hover:bg-cream hover:text-black transition-colors text-left">
+                      <User size={16} />
+                      Profile
+                    </button>
+                  </Link>
+                  <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-black/60 hover:bg-cream hover:text-black transition-colors">
                     <Settings size={16} />
                     Settings
                   </button>
                 </div>
                 <div className="p-2 border-t border-peach/15">
                   <button
-                    onClick={handleLogout}
-                    className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-red-500 hover:bg-red-50 transition-colors"
+                    onClick={logout}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-red-500 hover:bg-red-50 transition-colors font-medium"
                   >
                     <LogOut size={16} />
                     Logout
@@ -141,6 +126,30 @@ export function Topbar() {
           </AnimatePresence>
         </div>
       </div>
+
+      <AnimatePresence>
+        {searchOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="absolute left-0 right-0 top-full bg-cream border-b border-peach/20 p-3 md:hidden"
+          >
+            <div className="relative">
+              <Search
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-black/25"
+                size={16}
+              />
+              <input
+                autoFocus
+                type="text"
+                placeholder="Search..."
+                className="w-full pl-10 pr-4 py-2.5 bg-white border border-peach/30 rounded-xl text-sm focus:outline-none focus:border-orange"
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.header>
   );
 }
