@@ -14,7 +14,7 @@ import Link from "next/link";
 export function ForgotPasswordForm() {
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | undefined>(undefined);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -26,7 +26,7 @@ export function ForgotPasswordForm() {
       return;
     }
 
-    setError(null);
+    setError(undefined);
     setLoading(true);
 
     try {

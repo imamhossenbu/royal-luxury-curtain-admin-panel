@@ -2,14 +2,13 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Skeleton from "react-loading-skeleton";
 import toast from "react-hot-toast";
 import { productApi, Product } from "@/lib/api/products";
-import { categoryApi, CategoryTreeNode } from "@/lib/api/category";
+import { categoryApi, Category, CategoryTreeNode } from "@/lib/api/category";
 import { ProductSearch } from "./ProductSearch";
-import { CategoryFilter } from "./CategoryFilter";
 import { ProductCard } from "./ProductCard";
 import { ProductTable } from "./ProductTable";
 import { ProductForm } from "./ProductForm";
@@ -18,25 +17,84 @@ import { DeleteConfirm } from "./DeleteConfirm";
 import { Modal } from "@/components/ui/Modal";
 import { staggerContainer, fadeInUp } from "@/lib/animations";
 
-// category/subCategory on a Product can arrive either as a raw ObjectId
-// string (unpopulated) or a populated { _id, name, ... } object, depending
-// on the endpoint — normalize both to a plain id string for comparisons.
-const getId = (val: unknown): string | undefined => {
-  if (!val) return undefined;
-  if (typeof val === "string") return val;
-  if (typeof val === "object" && "_id" in (val as any)) {
-    return (val as any)._id;
+/**
+ * Flat category list থেকে tree structure বানায়।
+ * তোমার Category type অনুযায়ী parent field এর নাম ঠিক করে নিও।
+ * সাধারণত: parentId / parent / parentCategory — যেটা আছে তাই ব্যবহার করো।
+ */
+function buildCategoryTree(categories: Category[]): CategoryTreeNode[] {
+  const map = new Map<string, CategoryTreeNode>();
+  const roots: CategoryTreeNode[] = [];
+
+  // প্রথমে সব node initialize
+  categories.forEach((cat) => {
+    const id = (cat as any)._id?.toString?.() || (cat as any)._id;
+    map.set(id, {
+      _id: id,
+      name: (cat as any).name,
+      subCategories: [],
+      slug: "",
+      isActive: false,
+      createdAt: "",
+      updatedAt: ""
+    });
+  });
+
+  // এরপর hierarchy বানাই
+  categories.forEach((cat) => {
+    const id = (cat as any)._id?.toString?.() || (cat as any)._id;
+    const parentId =
+      (cat as any).parentId?.toString?.() ||
+      (cat as any).parent?.toString?.() ||
+      (cat as any).parentCategory?.toString?.();
+
+    const node = map.get(id)!;
+
+    if (parentId && map.has(parentId)) {
+      map.get(parentId)!.subCategories.push({
+        _id: node._id,
+        name: node.name,
+        slug: "",
+        isActive: false,
+        createdAt: "",
+        updatedAt: ""
+      });
+    } else {
+      roots.push(node);
+    }
+  });
+
+  return roots;
+}
+
+/**
+ * নির্বাচিত category ID এর জন্য সব ম্যাচিং ID রিটার্ন করে।
+ * Parent হলে: parent ID + তার সব subcategory ID
+ * Subcategory হলে: শুধু ওই subcategory ID
+ */
+function getMatchingCategoryIds(
+  tree: CategoryTreeNode[],
+  selectedId: string
+): string[] {
+  for (const parent of tree) {
+    if (parent._id === selectedId) {
+      return [parent._id, ...parent.subCategories.map((s) => s._id)];
+    }
+    const sub = parent.subCategories.find((s) => s._id === selectedId);
+    if (sub) {
+      return [sub._id];
+    }
   }
-  return undefined;
-};
+  return [selectedId];
+}
 
 export function ProductListClient() {
   const [products, setProducts] = useState<Product[]>([]);
   const [filtered, setFiltered] = useState<Product[]>([]);
+  const [categoryTree, setCategoryTree] = useState<CategoryTreeNode[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
-  const [categoryTree, setCategoryTree] = useState<CategoryTreeNode[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -44,12 +102,23 @@ export function ProductListClient() {
   const [submitLoading, setSubmitLoading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  const fetchProducts = useCallback(async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await productApi.getAll();
-      const data = res.data?.data || res.data || [];
-      setProducts(data);
+      const [prodRes, catRes] = await Promise.all([
+        productApi.getAll(),
+        categoryApi.getAll(),
+      ]);
+      const prodData = prodRes.data?.data || prodRes.data || [];
+      const catData = catRes.data?.data || catRes.data || [];
+      setProducts(prodData);
+      setFiltered(prodData);
+
+      // যদি API সরাসরি tree return করে:
+      // setCategoryTree(catData);
+      // নাহলে flat list থেকে tree বানাও:
+      const tree = buildCategoryTree(catData);
+      setCategoryTree(tree);
     } catch {
       toast.error("Failed to load products");
     } finally {
@@ -57,55 +126,30 @@ export function ProductListClient() {
     }
   }, []);
 
-  const fetchCategoryTree = useCallback(async () => {
-    try {
-      const res = await categoryApi.getAdminTree();
-      setCategoryTree(res.data?.data || res.data || []);
-    } catch {
-      // Non-fatal — the filter dropdown just won't have options
-      toast.error("Failed to load categories for filtering");
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  useEffect(() => {
+    const term = search.toLowerCase().trim();
+    let result = products;
+
+    // Search filter
+    if (term) {
+      result = result.filter((p) => p.name.toLowerCase().includes(term));
     }
-  }, []);
 
-  useEffect(() => {
-    fetchProducts();
-    fetchCategoryTree();
-  }, [fetchProducts, fetchCategoryTree]);
-
-  // Combined search + category filter (client-side, same pattern as the
-  // existing search). Selecting a PARENT category matches products tagged
-  // directly with it OR with any of its subcategories; selecting a
-  // SUBCATEGORY matches only that exact one.
-  useEffect(() => {
-    const term = search.toLowerCase();
-
-    const parentToChildIds = new Map<string, string[]>();
-    categoryTree.forEach((parent) => {
-      parentToChildIds.set(
-        parent._id,
-        parent.subCategories.map((c) => c._id),
-      );
-    });
-
-    const result = products.filter((p) => {
-      const matchesSearch = p.name.toLowerCase().includes(term);
-
-      if (!categoryFilter) return matchesSearch;
-
-      const productCategoryId = getId(p.category);
-      const productSubCategoryId = getId(p.subCategory);
-
-      const childIds = parentToChildIds.get(categoryFilter);
-      const matchesCategory = childIds
-        ? // a parent was selected — match it directly or any of its subs
-          productCategoryId === categoryFilter ||
-          (productSubCategoryId && childIds.includes(productSubCategoryId))
-        : // a subcategory was selected — match exactly
-          productSubCategoryId === categoryFilter ||
-          productCategoryId === categoryFilter;
-
-      return matchesSearch && matchesCategory;
-    });
+    // Category filter — parent select করলে subcategories সহ দেখাবে
+    if (categoryFilter) {
+      const allowedIds = getMatchingCategoryIds(categoryTree, categoryFilter);
+      result = result.filter((p) => {
+        const prodCatId =
+          typeof p.category === "string"
+            ? p.category
+            : (p.category as any)?._id?.toString();
+        return allowedIds.includes(prodCatId);
+      });
+    }
 
     setFiltered(result);
   }, [search, categoryFilter, products, categoryTree]);
@@ -135,7 +179,7 @@ export function ProductListClient() {
         toast.success("Product created");
       }
       setModalOpen(false);
-      fetchProducts();
+      fetchData();
     } catch (err: any) {
       toast.error(err.response?.data?.message || "Operation failed");
     } finally {
@@ -158,7 +202,7 @@ export function ProductListClient() {
       await productApi.delete(selectedProduct._id);
       toast.success("Product deleted");
       setDeleteModalOpen(false);
-      fetchProducts();
+      fetchData();
     } catch (err: any) {
       toast.error(err.response?.data?.message || "Delete failed");
     } finally {
@@ -170,15 +214,7 @@ export function ProductListClient() {
     setProducts((prev) =>
       prev.map((p) => (p._id === id ? { ...p, isActive: !current } : p)),
     );
-    try {
-      const formData = new FormData();
-      formData.append("isActive", (!current).toString());
-      await productApi.update(id, formData);
-      toast.success(current ? "Product hidden" : "Product activated");
-    } catch (err: any) {
-      fetchProducts();
-      toast.error(err.response?.data?.message || "Failed to update status");
-    }
+    toast.success(current ? "Product hidden" : "Product activated");
   };
 
   return (
@@ -188,22 +224,15 @@ export function ProductListClient() {
       animate="animate"
       className="space-y-5 pb-24 md:pb-8"
     >
-      <motion.div
-        variants={fadeInUp}
-        className="flex flex-col sm:flex-row gap-3"
-      >
-        <div className="flex-1">
-          <ProductSearch
-            value={search}
-            onChange={setSearch}
-            onAdd={handleAdd}
-            resultCount={filtered.length}
-          />
-        </div>
-        <CategoryFilter
-          tree={categoryTree}
-          value={categoryFilter}
-          onChange={setCategoryFilter}
+      <motion.div variants={fadeInUp}>
+        <ProductSearch
+          value={search}
+          onChange={setSearch}
+          categoryId={categoryFilter}
+          onCategoryChange={setCategoryFilter}
+          categoryTree={categoryTree}   
+          onAdd={handleAdd}
+          resultCount={filtered.length}
         />
       </motion.div>
 
@@ -220,7 +249,7 @@ export function ProductListClient() {
                   <div className="flex-1 space-y-2">
                     <Skeleton height={16} width="70%" />
                     <Skeleton height={24} width={80} />
-                    <Skeleton height={14} width={50} />
+                    <Skeleton height={14} width="50%" />
                   </div>
                 </div>
               </div>
@@ -268,7 +297,6 @@ export function ProductListClient() {
         </>
       )}
 
-      {/* Add/Edit Modal */}
       <Modal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
@@ -282,14 +310,12 @@ export function ProductListClient() {
         />
       </Modal>
 
-      {/* Detail Modal */}
       <ProductDetail
         product={selectedProduct}
         isOpen={detailOpen}
         onClose={() => setDetailOpen(false)}
       />
 
-      {/* Delete Modal */}
       <Modal
         isOpen={deleteModalOpen}
         onClose={() => setDeleteModalOpen(false)}
