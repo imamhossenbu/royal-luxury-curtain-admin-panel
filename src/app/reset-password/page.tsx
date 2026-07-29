@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { ResetPasswordForm } from "@/components/auth/ResetPasswordForm";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -28,7 +29,9 @@ export default function ResetPasswordPage() {
         </div>
 
         <div className="bg-white border border-peach/20 rounded-3xl p-6 md:p-8 shadow-xl shadow-orange/5">
-          <ResetPasswordForm />
+          <Suspense fallback={<div>Loading...</div>}>
+            <ResetPasswordForm />
+          </Suspense>
         </div>
       </div>
     </div>

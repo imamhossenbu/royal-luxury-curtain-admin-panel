@@ -26,6 +26,10 @@ export const adminApi = {
     payload: { name?: string; role?: string; isActive?: boolean },
   ) => api.patch(`/admins/${id}`, payload),
 
+  getProfile: () => api.get("/admin/profile"),
+  updateProfile: (payload: { name?: string; email?: string }) =>
+    api.patch("/admin/profile", payload),
+
   // No real delete — backend does soft delete (isActive: false)
   // We use update for deactivation
 };
