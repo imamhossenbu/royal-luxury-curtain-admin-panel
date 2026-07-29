@@ -4,9 +4,10 @@ import Cookies from "js-cookie";
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL,
   headers: { "Content-Type": "application/json" },
+  timeout: 15000,
 });
 
-// Request interceptor — token attach
+// Request: Token attach
 api.interceptors.request.use((config) => {
   const token =
     Cookies.get("admin_token") || localStorage.getItem("admin_token");
@@ -16,15 +17,22 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Response interceptor — 401 handle
+// Response: 401 handle
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
+    const isAuthRoute =
+      err.config?.url?.includes("/auth/login") ||
+      err.config?.url?.includes("/auth/forgot-password") ||
+      err.config?.url?.includes("/auth/reset-password");
+
+    if (err.response?.status === 401 && !isAuthRoute) {
       Cookies.remove("admin_token");
       localStorage.removeItem("admin_token");
       localStorage.removeItem("admin");
-      window.location.href = "/login";
+      if (typeof window !== "undefined") {
+        window.location.href = "/login";
+      }
     }
     return Promise.reject(err);
   },

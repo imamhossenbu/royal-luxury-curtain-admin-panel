@@ -14,7 +14,7 @@ export function SubmitButton({ children, loading }: Props) {
       whileTap={{ scale: 0.98 }}
       disabled={loading}
       type="submit"
-      className="w-full py-3 bg-orange text-black font-bold rounded-xl hover:bg-orange-dark transition-colors disabled:opacity-50 flex items-center justify-center gap-2 text-sm"
+      className="w-full py-3.5 bg-orange text-black font-bold rounded-xl hover:bg-orange-dark transition-colors disabled:opacity-60 flex items-center justify-center gap-2 text-sm shadow-lg shadow-orange/20"
     >
       {loading && <Loader2 size={16} className="animate-spin" />}
       {children}
