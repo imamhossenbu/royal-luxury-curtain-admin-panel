@@ -2,7 +2,6 @@
 
 import { motion } from "framer-motion";
 import { AlertTriangle } from "lucide-react";
-import { SubmitButton } from "@/components/ui/SubmitButton";
 
 interface Props {
   productName: string;
@@ -32,15 +31,23 @@ export function DeleteConfirm({
       </div>
       <div className="flex gap-3 pt-2">
         <motion.button
+          type="button"
           whileTap={{ scale: 0.98 }}
           onClick={onCancel}
-          className="flex-1 py-3 bg-cream text-black font-semibold rounded-xl border border-peach/30 hover:bg-peach/10 transition-colors text-sm"
+          disabled={loading}
+          className="flex-1 py-3 bg-cream text-black font-semibold rounded-xl border border-peach/30 hover:bg-peach/10 transition-colors text-sm disabled:opacity-50"
         >
           Cancel
         </motion.button>
-        <div className="flex-1">
-          <SubmitButton loading={loading}>Delete</SubmitButton>
-        </div>
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.98 }}
+          onClick={onConfirm}
+          disabled={loading}
+          className="flex-1 py-3 bg-red-600 text-white font-semibold rounded-xl hover:bg-red-700 transition-colors text-sm disabled:opacity-50"
+        >
+          {loading ? "Deleting..." : "Delete"}
+        </motion.button>
       </div>
     </div>
   );

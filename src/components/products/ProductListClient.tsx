@@ -8,12 +8,13 @@ import Skeleton from "react-loading-skeleton";
 import toast from "react-hot-toast";
 import { productApi, Product } from "@/lib/api/products";
 import { ProductSearch } from "./ProductSearch";
+import { ProductCard } from "./ProductCard";
 import { ProductTable } from "./ProductTable";
 import { ProductForm } from "./ProductForm";
+import { ProductDetail } from "./ProductDetail";
 import { DeleteConfirm } from "./DeleteConfirm";
 import { Modal } from "@/components/ui/Modal";
 import { staggerContainer, fadeInUp } from "@/lib/animations";
-import { ProductCard } from "./ProductCard";
 
 export function ProductListClient() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -21,6 +22,7 @@ export function ProductListClient() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [submitLoading, setSubmitLoading] = useState(false);
@@ -49,11 +51,15 @@ export function ProductListClient() {
     setFiltered(products.filter((p) => p.name.toLowerCase().includes(term)));
   }, [search, products]);
 
+  const handleViewDetail = (product: Product) => {
+    setSelectedProduct(product);
+    setDetailOpen(true);
+  };
+
   const handleAdd = () => {
     setSelectedProduct(null);
     setModalOpen(true);
   };
-
   const handleEdit = (product: Product) => {
     setSelectedProduct(product);
     setModalOpen(true);
@@ -102,16 +108,10 @@ export function ProductListClient() {
   };
 
   const handleToggleStatus = async (id: string, current: boolean) => {
-    try {
-      // Quick optimistic update
-      setProducts((prev) =>
-        prev.map((p) => (p._id === id ? { ...p, isActive: !current } : p)),
-      );
-      // You might want a dedicated API endpoint for this, or use update
-      toast.success(current ? "Product hidden" : "Product activated");
-    } catch {
-      toast.error("Failed to update status");
-    }
+    setProducts((prev) =>
+      prev.map((p) => (p._id === id ? { ...p, isActive: !current } : p)),
+    );
+    toast.success(current ? "Product hidden" : "Product activated");
   };
 
   return (
@@ -155,7 +155,6 @@ export function ProductListClient() {
         </div>
       ) : (
         <>
-          {/* Mobile Cards */}
           <div className="md:hidden space-y-3">
             <AnimatePresence mode="popLayout">
               {filtered.map((product) => (
@@ -165,6 +164,7 @@ export function ProductListClient() {
                   onEdit={handleEdit}
                   onDelete={handleDeleteClick}
                   onToggleStatus={handleToggleStatus}
+                  onViewDetail={handleViewDetail}
                 />
               ))}
             </AnimatePresence>
@@ -175,7 +175,6 @@ export function ProductListClient() {
             )}
           </div>
 
-          {/* Desktop Table */}
           <div className="hidden md:block">
             <ProductTable
               products={filtered}
@@ -205,6 +204,13 @@ export function ProductListClient() {
           loading={submitLoading}
         />
       </Modal>
+
+      {/* Detail Modal */}
+      <ProductDetail
+        product={selectedProduct}
+        isOpen={detailOpen}
+        onClose={() => setDetailOpen(false)}
+      />
 
       {/* Delete Modal */}
       <Modal

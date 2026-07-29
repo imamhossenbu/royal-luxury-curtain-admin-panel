@@ -1,9 +1,9 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Pencil, Trash2, Eye, EyeOff } from "lucide-react";
+import { Pencil, Trash2, Eye, EyeOff, FileText } from "lucide-react";
 import { Product } from "@/lib/api/products";
-import { getImageUrl } from "@/lib/utils";
+import { getImageUrl, parseSizes } from "@/lib/utils";
 import Image from "next/image";
 
 interface Props {
@@ -11,6 +11,7 @@ interface Props {
   onEdit: (product: Product) => void;
   onDelete: (id: string) => void;
   onToggleStatus: (id: string, current: boolean) => void;
+  onViewDetail: (product: Product) => void;
 }
 
 export function ProductCard({
@@ -18,7 +19,10 @@ export function ProductCard({
   onEdit,
   onDelete,
   onToggleStatus,
+  onViewDetail,
 }: Props) {
+  const sizes = parseSizes(product.sizes);
+
   return (
     <motion.div
       layout
@@ -28,21 +32,24 @@ export function ProductCard({
       className="bg-white border border-peach/20 rounded-2xl p-4 space-y-3"
     >
       <div className="flex gap-3">
-        <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-cream border border-peach/20 shrink-0">
+        <button
+          onClick={() => onViewDetail(product)}
+          className="relative w-20 h-20 rounded-xl overflow-hidden bg-cream border border-peach/20 shrink-0"
+        >
           {product.images?.[0] ? (
             <Image
               src={getImageUrl(product.images[0])}
               alt={product.name}
               fill
               className="object-cover"
-              unoptimized // Cloudinary external domain er jonno
+              unoptimized
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-black/20 text-xs">
               No img
             </div>
           )}
-        </div>
+        </button>
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <h3 className="text-sm font-bold text-black truncate">
@@ -61,25 +68,41 @@ export function ProductCard({
           <p className="text-lg font-bold text-orange mt-1">
             ${product.salePrice}
           </p>
-          {product.oldPrice && (
+          {product.oldPrice ? (
             <p className="text-xs text-black/30 line-through">
               ${product.oldPrice}
             </p>
-          )}
-          <p className="text-xs text-black/40 mt-0.5">
-            {product.sizes?.join(", ") || "No sizes"}
-          </p>
+          ) : null}
         </div>
       </div>
 
+      {sizes.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {sizes.map((size, i) => (
+            <span
+              key={i}
+              className="inline-flex items-center px-2.5 py-1 bg-cream border border-peach/30 rounded-lg text-[11px] font-semibold text-black/70"
+            >
+              {size}
+            </span>
+          ))}
+        </div>
+      )}
+
       <div className="flex items-center gap-2 pt-2 border-t border-peach/10">
+        <motion.button
+          whileTap={{ scale: 0.9 }}
+          onClick={() => onViewDetail(product)}
+          className="flex items-center justify-center p-2 rounded-xl bg-cream text-black/40 hover:bg-peach/20 hover:text-orange transition-colors"
+        >
+          <FileText size={14} />
+        </motion.button>
         <motion.button
           whileTap={{ scale: 0.9 }}
           onClick={() => onEdit(product)}
           className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-cream text-black/70 text-xs font-semibold hover:bg-peach/20 transition-colors"
         >
-          <Pencil size={13} />
-          Edit
+          <Pencil size={13} /> Edit
         </motion.button>
         <motion.button
           whileTap={{ scale: 0.9 }}

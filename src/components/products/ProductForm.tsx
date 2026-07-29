@@ -4,11 +4,14 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { FormInput } from "@/components/ui/FormInput";
 import { SubmitButton } from "@/components/ui/SubmitButton";
-import { ImageUpload } from "@/components/ui/ImageUpload";
+
+import { SizeInput } from "@/components/ui/SizeInput";
 import { categoryApi, Category } from "@/lib/api/category";
 import { Product } from "@/lib/api/products";
+import { parseSizes } from "@/lib/utils";
 import toast from "react-hot-toast";
 import Skeleton from "react-loading-skeleton";
+import { MediaUpload } from "./MediaUpload";
 
 interface Props {
   initialData?: Product | null;
@@ -19,8 +22,17 @@ interface Props {
 export function ProductForm({ initialData, onSubmit, loading }: Props) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [catLoading, setCatLoading] = useState(true);
-  const [images, setImages] = useState<FileList | null>(null);
-  const [removedImages, setRemovedImages] = useState<number[]>([]);
+  const [newImages, setNewImages] = useState<File[]>([]);
+  const [existingImages, setExistingImages] = useState<string[]>(
+    () => initialData?.images || [],
+  );
+  const [video, setVideo] = useState<File | null>(null);
+  const [existingVideo, setExistingVideo] = useState<string | undefined>(
+    () => initialData?.video,
+  );
+  const [sizes, setSizes] = useState<string[]>(() =>
+    parseSizes(initialData?.sizes),
+  );
 
   useEffect(() => {
     categoryApi
@@ -30,9 +42,24 @@ export function ProductForm({ initialData, onSubmit, loading }: Props) {
       .finally(() => setCatLoading(false));
   }, []);
 
+  const handleRemoveExisting = (index: number) => {
+    setExistingImages((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleRemoveExistingVideo = () => {
+    setExistingVideo(undefined);
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
+
+    const totalImages = existingImages.length + newImages.length;
+    if (totalImages === 0) {
+      toast.error("At least one product image is required.");
+      return;
+    }
+
     const formData = new FormData();
 
     formData.append("name", form.productName.value);
@@ -43,14 +70,7 @@ export function ProductForm({ initialData, onSubmit, loading }: Props) {
       formData.append("oldPrice", form.oldPrice.value);
     }
 
-    // Sizes: comma separated → JSON array
-    const sizesRaw = form.sizes.value as string;
-    const sizesArray = sizesRaw
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    formData.append("sizes", JSON.stringify(sizesArray));
-
+    formData.append("sizes", JSON.stringify(sizes));
     formData.append("category", form.category.value);
 
     if (form.subCategory?.value) {
@@ -64,19 +84,26 @@ export function ProductForm({ initialData, onSubmit, loading }: Props) {
     formData.append("isFeatured", form.isFeatured.checked ? "true" : "false");
     formData.append("isActive", form.isActive.checked ? "true" : "false");
 
-    if (images) {
-      Array.from(images).forEach((file) => formData.append("images", file));
+    // Append new images
+    newImages.forEach((file) => formData.append("images", file));
+
+    // Append new video
+    if (video) {
+      formData.append("video", video);
     }
 
-    if (initialData && removedImages.length > 0) {
-      formData.append("removedImages", JSON.stringify(removedImages));
+    // Send kept existing images
+    if (initialData) {
+      formData.append("existingImages", JSON.stringify(existingImages));
+    }
+
+    // Signal video removal if needed
+    if (initialData && !existingVideo && !video) {
+      formData.append("video", "");
     }
 
     await onSubmit(formData);
   };
-
-  const existingImages =
-    initialData?.images?.filter((_, i) => !removedImages.includes(i)) || [];
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -121,12 +148,7 @@ export function ProductForm({ initialData, onSubmit, loading }: Props) {
         />
       </div>
 
-      <FormInput
-        label="Sizes (comma separated)"
-        name="sizes"
-        defaultValue={initialData?.sizes?.join(", ") || ""}
-        placeholder="Small, Medium, Large"
-      />
+      <SizeInput value={sizes} onChange={setSizes} label="Sizes" />
 
       <div className="space-y-1.5">
         <label className="text-sm font-semibold text-black/80">
@@ -160,11 +182,15 @@ export function ProductForm({ initialData, onSubmit, loading }: Props) {
         placeholder="+8801XXXXXXXXX"
       />
 
-      <ImageUpload
-        images={images}
-        onChange={setImages}
+      <MediaUpload
+        newImages={newImages}
+        onChangeNewImages={setNewImages}
         existingImages={existingImages}
-        onRemoveExisting={(i) => setRemovedImages([...removedImages, i])}
+        onRemoveExisting={handleRemoveExisting}
+        video={video}
+        onChangeVideo={setVideo}
+        existingVideo={existingVideo}
+        onRemoveExistingVideo={handleRemoveExistingVideo}
       />
 
       <div className="space-y-2">
