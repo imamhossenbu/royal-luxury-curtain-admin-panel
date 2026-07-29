@@ -102,11 +102,11 @@ export function ProductDetail({ product, isOpen, onClose }: Props) {
           <h2 className="text-xl font-bold text-black">{product.name}</h2>
           <div className="flex items-center gap-3 mt-2">
             <span className="text-2xl font-bold text-orange">
-              ${product.salePrice}
+              AED {product.salePrice}
             </span>
             {product.oldPrice && product.oldPrice > 0 && (
               <span className="text-base text-black/30 line-through">
-                ${product.oldPrice}
+                AED {product.oldPrice}
               </span>
             )}
           </div>

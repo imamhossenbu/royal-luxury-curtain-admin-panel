@@ -132,7 +132,7 @@ export function ProductForm({ initialData, onSubmit, loading }: Props) {
 
       <div className="grid grid-cols-2 gap-4">
         <FormInput
-          label="Sale Price ($)"
+          label="Sale Price (AED)"
           name="salePrice"
           type="number"
           required
@@ -140,7 +140,7 @@ export function ProductForm({ initialData, onSubmit, loading }: Props) {
           placeholder="0.00"
         />
         <FormInput
-          label="Old Price ($)"
+          label="Old Price (AED)"
           name="oldPrice"
           type="number"
           defaultValue={initialData?.oldPrice}

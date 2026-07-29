@@ -93,11 +93,11 @@ export function ProductTable({
                   </td>
                   <td className="px-5 py-4">
                     <div className="text-sm font-bold text-black">
-                      ${product.salePrice}
+                      AED {product.salePrice}
                     </div>
                     {product.oldPrice ? (
                       <div className="text-xs text-black/30 line-through">
-                        ${product.oldPrice}
+                        AED {product.oldPrice}
                       </div>
                     ) : null}
                   </td>

@@ -2,12 +2,14 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Skeleton from "react-loading-skeleton";
 import toast from "react-hot-toast";
 import { productApi, Product } from "@/lib/api/products";
+import { categoryApi, CategoryTreeNode } from "@/lib/api/category";
 import { ProductSearch } from "./ProductSearch";
+import { CategoryFilter } from "./CategoryFilter";
 import { ProductCard } from "./ProductCard";
 import { ProductTable } from "./ProductTable";
 import { ProductForm } from "./ProductForm";
@@ -16,11 +18,25 @@ import { DeleteConfirm } from "./DeleteConfirm";
 import { Modal } from "@/components/ui/Modal";
 import { staggerContainer, fadeInUp } from "@/lib/animations";
 
+// category/subCategory on a Product can arrive either as a raw ObjectId
+// string (unpopulated) or a populated { _id, name, ... } object, depending
+// on the endpoint — normalize both to a plain id string for comparisons.
+const getId = (val: unknown): string | undefined => {
+  if (!val) return undefined;
+  if (typeof val === "string") return val;
+  if (typeof val === "object" && "_id" in (val as any)) {
+    return (val as any)._id;
+  }
+  return undefined;
+};
+
 export function ProductListClient() {
   const [products, setProducts] = useState<Product[]>([]);
   const [filtered, setFiltered] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [categoryTree, setCategoryTree] = useState<CategoryTreeNode[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -34,7 +50,6 @@ export function ProductListClient() {
       const res = await productApi.getAll();
       const data = res.data?.data || res.data || [];
       setProducts(data);
-      setFiltered(data);
     } catch {
       toast.error("Failed to load products");
     } finally {
@@ -42,14 +57,58 @@ export function ProductListClient() {
     }
   }, []);
 
-  useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
+  const fetchCategoryTree = useCallback(async () => {
+    try {
+      const res = await categoryApi.getAdminTree();
+      setCategoryTree(res.data?.data || res.data || []);
+    } catch {
+      // Non-fatal — the filter dropdown just won't have options
+      toast.error("Failed to load categories for filtering");
+    }
+  }, []);
 
   useEffect(() => {
+    fetchProducts();
+    fetchCategoryTree();
+  }, [fetchProducts, fetchCategoryTree]);
+
+  // Combined search + category filter (client-side, same pattern as the
+  // existing search). Selecting a PARENT category matches products tagged
+  // directly with it OR with any of its subcategories; selecting a
+  // SUBCATEGORY matches only that exact one.
+  useEffect(() => {
     const term = search.toLowerCase();
-    setFiltered(products.filter((p) => p.name.toLowerCase().includes(term)));
-  }, [search, products]);
+
+    const parentToChildIds = new Map<string, string[]>();
+    categoryTree.forEach((parent) => {
+      parentToChildIds.set(
+        parent._id,
+        parent.subCategories.map((c) => c._id),
+      );
+    });
+
+    const result = products.filter((p) => {
+      const matchesSearch = p.name.toLowerCase().includes(term);
+
+      if (!categoryFilter) return matchesSearch;
+
+      const productCategoryId = getId(p.category);
+      const productSubCategoryId = getId(p.subCategory);
+
+      const childIds = parentToChildIds.get(categoryFilter);
+      const matchesCategory = childIds
+        ? // a parent was selected — match it directly or any of its subs
+          productCategoryId === categoryFilter ||
+          (productSubCategoryId && childIds.includes(productSubCategoryId))
+        : // a subcategory was selected — match exactly
+          productSubCategoryId === categoryFilter ||
+          productCategoryId === categoryFilter;
+
+      return matchesSearch && matchesCategory;
+    });
+
+    setFiltered(result);
+  }, [search, categoryFilter, products, categoryTree]);
 
   const handleViewDetail = (product: Product) => {
     setSelectedProduct(product);
@@ -111,7 +170,15 @@ export function ProductListClient() {
     setProducts((prev) =>
       prev.map((p) => (p._id === id ? { ...p, isActive: !current } : p)),
     );
-    toast.success(current ? "Product hidden" : "Product activated");
+    try {
+      const formData = new FormData();
+      formData.append("isActive", (!current).toString());
+      await productApi.update(id, formData);
+      toast.success(current ? "Product hidden" : "Product activated");
+    } catch (err: any) {
+      fetchProducts();
+      toast.error(err.response?.data?.message || "Failed to update status");
+    }
   };
 
   return (
@@ -121,12 +188,22 @@ export function ProductListClient() {
       animate="animate"
       className="space-y-5 pb-24 md:pb-8"
     >
-      <motion.div variants={fadeInUp}>
-        <ProductSearch
-          value={search}
-          onChange={setSearch}
-          onAdd={handleAdd}
-          resultCount={filtered.length}
+      <motion.div
+        variants={fadeInUp}
+        className="flex flex-col sm:flex-row gap-3"
+      >
+        <div className="flex-1">
+          <ProductSearch
+            value={search}
+            onChange={setSearch}
+            onAdd={handleAdd}
+            resultCount={filtered.length}
+          />
+        </div>
+        <CategoryFilter
+          tree={categoryTree}
+          value={categoryFilter}
+          onChange={setCategoryFilter}
         />
       </motion.div>
 

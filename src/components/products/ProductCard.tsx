@@ -66,11 +66,11 @@ export function ProductCard({
             </span>
           </div>
           <p className="text-lg font-bold text-orange mt-1">
-            ${product.salePrice}
+            AED {product.salePrice}
           </p>
           {product.oldPrice ? (
             <p className="text-xs text-black/30 line-through">
-              ${product.oldPrice}
+              AED {product.oldPrice}
             </p>
           ) : null}
         </div>
