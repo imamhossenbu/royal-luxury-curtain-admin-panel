@@ -12,12 +12,18 @@ interface Admin {
   name: string;
   email: string;
   role: string;
+  image?: string;
 }
 
 interface AuthContextType {
   admin: Admin | null;
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
+  // Merges partial changes (e.g. new name/image from the profile page) into
+  // both the live context state AND localStorage, in one call — this is
+  // what makes the Topbar (and anything else reading `admin` via useAuth())
+  // update immediately without a page reload.
+  updateAdminData: (partial: Partial<Admin>) => void;
   loading: boolean;
   isLoading: boolean;
 }
@@ -50,8 +56,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsLoading(true);
     try {
       const res = await authApi.login({ email, password });
-
-      console.log(res)
 
       // Backend response: { success: true, data: { accessToken, admin } }
       const result = res.data?.data;
@@ -93,8 +97,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.push("/login");
   };
 
+  const updateAdminData = (partial: Partial<Admin>) => {
+    setAdmin((prev) => {
+      const next = { ...(prev as Admin), ...partial };
+      localStorage.setItem("admin", JSON.stringify(next));
+      return next;
+    });
+  };
+
   return (
-    <AuthContext.Provider value={{ admin, login, logout, loading, isLoading }}>
+    <AuthContext.Provider
+      value={{ admin, login, logout, updateAdminData, loading, isLoading }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useState } from "react";
@@ -35,9 +36,24 @@ export function LoginForm() {
     }
 
     setErrors({});
-    const ok = await login(email, password);
-    if (!ok) {
-      setErrors({ general: "Invalid email or password" });
+
+    try {
+      const ok = await login(email, password);
+      if (!ok) {
+        const message = "Invalid email or password";
+        setErrors({ general: message });
+        toast.error(message);
+      }
+    } catch (err: any) {
+      // In case `login()` throws instead of returning false (e.g. a network
+      // error, or the backend's actual message like "This admin account is
+      // deactivated") — surface whatever the backend actually said instead
+      // of a generic message.
+      const message =
+        err?.response?.data?.message ||
+        "Something went wrong. Please try again.";
+      setErrors({ general: message });
+      toast.error(message);
     }
   };
 

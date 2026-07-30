@@ -3,6 +3,8 @@
 import { motion } from "framer-motion";
 import { Pencil, Shield, User, Eye, EyeOff } from "lucide-react";
 import { Admin } from "@/lib/api/admin";
+import Image from "next/image";
+import { getImageUrl } from "@/lib/utils";
 
 interface Props {
   admins: Admin[];
@@ -57,10 +59,33 @@ export function AdminTable({
                             : "bg-cream border border-peach/20 text-black/50"
                         }`}
                       >
-                        {admin.role === "super_admin" ? (
-                          <Shield size={18} />
+                        {admin?.image ? (
+                          <div
+                            className="relative rounded-xl overflow-hidden shrink-0 border border-peach/30"
+                            style={{ width: 40, height: 40 }}
+                          >
+                            <Image
+                              src={getImageUrl(admin.image)}
+                              alt={admin.name || "Admin"}
+                              fill
+                              className="object-cover"
+                              unoptimized
+                            />
+                          </div>
                         ) : (
-                          <User size={18} />
+                          <div
+                            className={`w-12 h-12 rounded-xl flex items-center justify-center text-sm font-bold ${
+                              admin.role === "super_admin"
+                                ? "bg-orange/15 text-orange"
+                                : "bg-cream border border-peach/20 text-black/50"
+                            }`}
+                          >
+                            {admin.role === "super_admin" ? (
+                              <Shield size={20} />
+                            ) : (
+                              <User size={20} />
+                            )}
+                          </div>
                         )}
                       </div>
                       <div>

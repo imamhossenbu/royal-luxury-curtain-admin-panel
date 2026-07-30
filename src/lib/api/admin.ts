@@ -1,6 +1,9 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import api from "@/lib/axios";
 
 export interface Admin {
+  image: any;
+  // image(image: any): unknown;
   _id: string;
   name: string;
   email: string;

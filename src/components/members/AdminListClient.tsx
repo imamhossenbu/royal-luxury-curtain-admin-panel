@@ -24,6 +24,7 @@ export function AdminListClient() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selected, setSelected] = useState<Admin | null>(null);
   const [submitLoading, setSubmitLoading] = useState(false);
+ 
 
   const fetchAdmins = useCallback(async () => {
     setLoading(true);

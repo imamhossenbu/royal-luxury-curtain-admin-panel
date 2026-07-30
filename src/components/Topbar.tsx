@@ -3,9 +3,42 @@
 import { Search, ChevronDown, LogOut, User, Settings } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import Image from "next/image";
 import { scaleIn, smooth } from "@/lib/animations";
 import { useAuth } from "@/context/AuthProvider";
+import { getImageUrl } from "@/lib/utils";
 import Link from "next/link";
+
+function Avatar({ size }: { size: "sm" | "md" }) {
+  const { admin } = useAuth();
+  const dimension = size === "sm" ? 32 : 40;
+
+  if (admin?.image) {
+    return (
+      <div
+        className="relative rounded-full overflow-hidden shrink-0 border border-peach/30"
+        style={{ width: dimension, height: dimension }}
+      >
+        <Image
+          src={getImageUrl(admin.image)}
+          alt={admin.name || "Admin"}
+          fill
+          className="object-cover"
+          unoptimized
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="bg-orange rounded-full flex items-center justify-center text-black font-bold text-xs shrink-0"
+      style={{ width: dimension, height: dimension }}
+    >
+      {admin?.name?.[0] || "A"}
+    </div>
+  );
+}
 
 export function Topbar() {
   const { admin, logout } = useAuth();
@@ -64,9 +97,7 @@ export function Topbar() {
             onClick={() => setDropdownOpen(!dropdownOpen)}
             className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full hover:bg-peach/10 transition-colors"
           >
-            <div className="w-8 h-8 bg-orange rounded-full flex items-center justify-center text-black font-bold text-xs">
-              {admin?.name?.[0] || "A"}
-            </div>
+            <Avatar size="sm" />
             <div className="hidden md:block text-left">
               <p className="text-xs font-bold text-black leading-tight">
                 {admin?.name || "Admin"}
@@ -96,9 +127,16 @@ export function Topbar() {
                 transition={{ duration: 0.2 }}
                 className="absolute right-0 top-full mt-2 w-52 bg-white rounded-2xl border border-peach/25 shadow-xl shadow-black/5 overflow-hidden z-50"
               >
-                <div className="p-4 border-b border-peach/15">
-                  <p className="text-sm font-bold text-black">{admin?.name}</p>
-                  <p className="text-xs text-black/35 mt-0.5">{admin?.email}</p>
+                <div className="p-4 border-b border-peach/15 flex items-center gap-3">
+                  <Avatar size="md" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-black truncate">
+                      {admin?.name}
+                    </p>
+                    <p className="text-xs text-black/35 mt-0.5 truncate">
+                      {admin?.email}
+                    </p>
+                  </div>
                 </div>
                 <div className="p-2">
                   <Link href="/profile" onClick={() => setDropdownOpen(false)}>
